@@ -30,32 +30,8 @@ public class UamTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 	private final Set<Id<Link>> flyingLinks;
 
 	/**
-	 * Travel time components of one uam trip. All values are in seconds. Waiting time for the uam vehicle is not
-	 * included (it is estimated by the drt estimator during the simulation).
+	 * Uses free speed travel times.
 	 *
-	 * @param accessWalkTime   walk time from the origin activity to the link on which the uam trip starts
-	 * @param groundAccessTime driving time from the start link to the first flying link
-	 * @param flyingTime       travel time on the flying links (if the flight consists of several flying links, the
-	 *                         ground legs in between are included here as well)
-	 * @param groundEgressTime driving time from the last flying link to the end link
-	 * @param egressWalkTime   walk time from the link on which the uam trip ends to the destination activity
-	 */
-	public record UamTravelTime(double accessWalkTime, double groundAccessTime, double flyingTime,
-								double groundEgressTime, double egressWalkTime) {
-		public double totalTravelTime() {
-			return accessWalkTime + groundAccessTime + flyingTime + groundEgressTime + egressWalkTime;
-		}
-
-		/**
-		 * @return whether the trip actually uses a flying link. If not, the whole ride is reported as ground access
-		 * time, i.e. driving on the ground was faster than flying.
-		 */
-		public boolean isFlying() {
-			return flyingTime > 0.;
-		}
-	}
-
-	/**
 	 * @param network the network including the uam links, i.e.
 	 *                {@link UamInfrastructure#prepareDresdenOberlaustizUamNetwork} must have been applied before
 	 */
@@ -64,6 +40,8 @@ public class UamTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 	}
 
 	/**
+	 * Uses the given travel times for the routing.
+	 *
 	 * @param network    the network including the uam links, i.e.
 	 *                   {@link UamInfrastructure#prepareDresdenOberlaustizUamNetwork} must have been applied before
 	 * @param travelTime travel times to be used for the routing, e.g. free speed travel times or travel times
@@ -94,6 +72,8 @@ public class UamTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 	}
 
 	/**
+	 * Estimates the uam trip between the two activities.
+	 *
 	 * @return the travel time components of the uam trip, or null if there is no uam connection
 	 */
 	@Nullable
@@ -143,11 +123,44 @@ public class UamTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 	}
 
 	/**
+	 * Estimates the uam trip between the two coordinates.
+	 *
 	 * @return the travel time components of the uam trip, or null if there is no uam connection
 	 */
 	@Nullable
 	public UamTravelTime estimate(Coord fromCoord, Coord toCoord, double departureTime) {
 		return estimate(PopulationUtils.createActivityFromCoord("dummy", fromCoord),
 			PopulationUtils.createActivityFromCoord("dummy", toCoord), departureTime);
+	}
+
+	/**
+	 * Travel time components of one uam trip. All values are in seconds. Waiting time for the uam vehicle is not
+	 * included (it is estimated by the drt estimator during the simulation).
+	 *
+	 * @param accessWalkTime   walk time from the origin activity to the link on which the uam trip starts
+	 * @param groundAccessTime driving time from the start link to the first flying link
+	 * @param flyingTime       travel time on the flying links (if the flight consists of several flying links, the
+	 *                         ground legs in between are included here as well)
+	 * @param groundEgressTime driving time from the last flying link to the end link
+	 * @param egressWalkTime   walk time from the link on which the uam trip ends to the destination activity
+	 */
+	public record UamTravelTime(double accessWalkTime, double groundAccessTime, double flyingTime,
+								double groundEgressTime, double egressWalkTime) {
+		/**
+		 * Total travel time of the trip, i.e. the sum of all walk, ground and flying times.
+		 */
+		public double totalTravelTime() {
+			return accessWalkTime + groundAccessTime + flyingTime + groundEgressTime + egressWalkTime;
+		}
+
+		/**
+		 * Whether the trip is actually flown.
+		 *
+		 * @return whether the trip actually uses a flying link. If not, the whole ride is reported as ground access
+		 * time, i.e. driving on the ground was faster than flying.
+		 */
+		public boolean isFlying() {
+			return flyingTime > 0.;
+		}
 	}
 }

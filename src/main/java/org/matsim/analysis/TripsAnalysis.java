@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * Trip analysis.
  */
-public class TripsAnalysis {
+public final class TripsAnalysis {
 	private static final String CONFIG_PATH = "input/v2025.0/oberlausitz-dresden-v2025.0-10pct.config.xml";
 	private static final String NETWORK_FILE = "/Users/luchengqi/Documents/matsim-scenarios/oberlausitz-dresden/oberlausitz-dresden-v2025.0-network-with-pt-and-uam.xml.gz";
 	private static final String TRANSIT_SCHEDULE_FILE = "https://svn.vsp.tu-berlin.de/repos/public-svn/matsim/scenarios/countries/de/oberlausitz-dresden/oberlausitz-dresden-v2025.0/input/oberlausitz-dresden-v2025.0-transitSchedule.xml.gz";
@@ -42,6 +42,9 @@ public class TripsAnalysis {
 		"departure_time", "from_x", "from_y", "to_x", "to_y", "trip_purpose",
 		"car_total_travel_time", "pt_total_travel_time", "uam_total_travel_time", "selected_mode"
 	};
+
+	private TripsAnalysis() {
+	}
 
 	public static void main(String[] args) throws IOException {
 		PtTravelTimeEstimator ptTravelTimeEstimator = PtTravelTimeEstimator.create(CONFIG_PATH, NETWORK_FILE,

@@ -21,19 +21,6 @@ import javax.annotation.Nullable;
 public class CarTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 
 	/**
-	 * Travel time components of one car trip. All values are in seconds.
-	 *
-	 * @param accessTime     walk time from the origin activity to the link on which the car trip starts
-	 * @param mainTravelTime driving time on the car network
-	 * @param egressTime     walk time from the link on which the car trip ends to the destination activity
-	 */
-	public record CarTravelTime(double accessTime, double mainTravelTime, double egressTime) {
-		public double totalTravelTime() {
-			return accessTime + mainTravelTime + egressTime;
-		}
-	}
-
-	/**
 	 * Uses free speed travel times.
 	 */
 	public CarTravelTimeEstimator(Network network, Config config) {
@@ -41,6 +28,8 @@ public class CarTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 	}
 
 	/**
+	 * Uses the given travel times for the routing.
+	 *
 	 * @param travelTime travel times to be used for the routing, e.g. free speed travel times or travel times
 	 *                   derived from the events of a simulation run
 	 */
@@ -59,6 +48,8 @@ public class CarTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 	}
 
 	/**
+	 * Estimates the car trip between the two activities.
+	 *
 	 * @return the travel time components of the car trip, or null if there is no car connection
 	 */
 	@Nullable
@@ -82,11 +73,29 @@ public class CarTravelTimeEstimator extends NetworkModeTravelTimeEstimator {
 	}
 
 	/**
+	 * Estimates the car trip between the two coordinates.
+	 *
 	 * @return the travel time components of the car trip, or null if there is no car connection
 	 */
 	@Nullable
 	public CarTravelTime estimate(Coord fromCoord, Coord toCoord, double departureTime) {
 		return estimate(PopulationUtils.createActivityFromCoord("dummy", fromCoord),
 			PopulationUtils.createActivityFromCoord("dummy", toCoord), departureTime);
+	}
+
+	/**
+	 * Travel time components of one car trip. All values are in seconds.
+	 *
+	 * @param accessTime     walk time from the origin activity to the link on which the car trip starts
+	 * @param mainTravelTime driving time on the car network
+	 * @param egressTime     walk time from the link on which the car trip ends to the destination activity
+	 */
+	public record CarTravelTime(double accessTime, double mainTravelTime, double egressTime) {
+		/**
+		 * Total travel time of the trip, i.e. the sum of access, main and egress travel time.
+		 */
+		public double totalTravelTime() {
+			return accessTime + mainTravelTime + egressTime;
+		}
 	}
 }

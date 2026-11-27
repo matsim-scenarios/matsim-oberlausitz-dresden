@@ -1,14 +1,11 @@
 package org.matsim.run;
 
-import org.apache.commons.lang3.tuple.Pair;
 import org.matsim.analysis.personMoney.PersonMoneyEventsAnalysisModule;
-import org.matsim.api.core.v01.Coord;
 import org.matsim.api.core.v01.Id;
 import org.matsim.api.core.v01.Scenario;
 import org.matsim.api.core.v01.TransportMode;
 import org.matsim.api.core.v01.network.Link;
 import org.matsim.api.core.v01.network.Network;
-import org.matsim.api.core.v01.network.Node;
 import org.matsim.application.MATSimApplication;
 import org.matsim.application.analysis.CheckPopulation;
 import org.matsim.application.analysis.traffic.LinkStats;
@@ -53,11 +50,9 @@ import org.matsim.core.config.groups.*;
 import org.matsim.core.controler.AbstractModule;
 import org.matsim.core.controler.Controler;
 import org.matsim.core.network.NetworkUtils;
-import org.matsim.core.network.algorithms.MultimodalNetworkCleaner;
 import org.matsim.core.network.turnRestrictions.DisallowedNextLinks;
 import org.matsim.core.replanning.annealing.ReplanningAnnealerConfigGroup;
 import org.matsim.core.scoring.functions.ScoringParametersForPerson;
-import org.matsim.core.utils.geometry.CoordUtils;
 import org.matsim.estimator.ShpBasedDrtRequestValidator;
 import org.matsim.estimator.UamInfrastructure;
 import org.matsim.prepare.AdaptFreightTrafficToDetailedModes;
@@ -73,9 +68,9 @@ import picocli.CommandLine;
 import playground.vsp.scoring.IncomeDependentUtilityOfMoneyPersonScoringParameters;
 
 import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @CommandLine.Command(header = ":: OberlausitzDresden Scenario ::", version = OberlausitzDresdenScenario.VERSION, mixinStandardHelpOptions = true)
@@ -107,7 +102,7 @@ public class OberlausitzDresdenScenario extends MATSimApplication {
 	@CommandLine.Option(names = "--typ-wt", description = "typical waiting time (base)", defaultValue = "600")
 	protected double typicalWaitTime;
 
-	@CommandLine.Option(names = "--service-area", description = "ground coverage area of uam", defaultValue = "/Users/luchengqi/Documents/matsim-scenarios/oberlausitz-dresden/shp/uam-service-area-extended.shp")
+	@CommandLine.Option(names = "--service-area", description = "ground coverage area of uam", defaultValue = "input/shp/iam/service_areas_dresden.shp")
 	protected static String serviceArea;
 
 	@CommandLine.Option(names = "--base-fare", description = "base fare of the uam trips", defaultValue = "0")
@@ -294,8 +289,8 @@ public class OberlausitzDresdenScenario extends MATSimApplication {
 					@Override
 					protected void configureQSim() {
 						bindModal(PassengerRequestValidator.class).toProvider(
-							modalProvider(getter -> new ShpBasedDrtRequestValidator
-								(new ShpOptions(serviceArea, "EPSG:25832", null)))).asEagerSingleton();
+							modalProvider(getter -> new ShpBasedDrtRequestValidator(
+								new ShpOptions(serviceArea, "EPSG:25832", StandardCharsets.UTF_8)))).asEagerSingleton();
 					}
 				});
 			}

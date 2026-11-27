@@ -18,7 +18,14 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.util.List;
 
-public class AllPotentialUamTripsAnalysis {
+/**
+ * Writes all trips of the initial plans which are long enough to be potential uam trips, together with the person and
+ * trip attributes, to a csv file.
+ */
+public final class AllPotentialUamTripsAnalysis {
+
+	private AllPotentialUamTripsAnalysis() {
+	}
 
 	public static void main(String[] args) throws IOException {
 		String inputPlans = "https://svn.vsp.tu-berlin.de/repos/public-svn/matsim/scenarios/countries/de/oberlausitz-dresden/oberlausitz-dresden-v2025.0/input/oberlausitz-dresden-v2025.0-10pct.plans-initial.xml.gz";

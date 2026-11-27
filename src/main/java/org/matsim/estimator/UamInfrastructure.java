@@ -19,15 +19,60 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-public class UamInfrastructure {
+/**
+ * Builds the uam infrastructure (vertiports and the network they are connected by) for the Oberlausitz/Dresden
+ * scenario. The uam is imitated by drt, therefore the flying links allow drt as their only mode.
+ */
+public final class UamInfrastructure {
+	// the region names correspond to the GEN attribute of the service area shape file
 	private static final String DRESDEN = "Dresden";
-	private static final String HOYERSWERDA = "Hoyerswerda";
+	private static final String BERLIN = "Berlin";
 	private static final String LEIPZIG = "Leipzig";
-	private static final String COTTBUS = "Cottbus";
+	private static final String HALLE = "Halle (Saale)";
 	private static final String CHEMNITZ = "Chemnitz";
+	private static final String ERFURT = "Erfurt";
+	private static final String ZWICKAU = "Zwickau";
+	private static final String GOERLITZ = "Görlitz";
+	private static final String BAUTZEN = "Bautzen";
+	private static final String HOYERSWERDA = "Hoyerswerda";
+	private static final String SENFTENBERG = "Senftenberg";
+	private static final String LUEBBENAU = "Lübbenau/Spreewald";
 
+	private UamInfrastructure() {
+	}
+
+	/**
+	 * Adds the uam infrastructure to the given network: the flying links between the vertiports of every connected pair
+	 * of regions, and drt as an allowed mode on the car links within the service area. Afterwards the drt subnetwork is
+	 * cleaned, i.e. only its largest strongly connected cluster is kept.
+	 *
+	 * @param serviceAreaShp                shape file of the service regions, one feature per region
+	 * @param vertiportsLocationsPerRegions the vertiports of each region, keyed by the region name
+	 * @param connections                   the pairs of regions between which the vertiports are connected by air
+	 */
 	public static void prepareUamNetwork(Network network, String serviceAreaShp, Map<String, Set<Coord>> vertiportsLocationsPerRegions,
 										 Set<Pair<String, String>> connections) {
+		// connect the broken road in Leipzig
+		Node brokenRoadEnd1 = network.getNodes().get(Id.createNodeId("25986968"));
+		Node brokenRoadEnd2 = network.getNodes().get(Id.createNodeId("1100446935"));
+		double brokenRoadLength = CoordUtils.calcEuclideanDistance(brokenRoadEnd1.getCoord(), brokenRoadEnd2.getCoord());
+
+		Link repairedLink1 = NetworkUtils.createLink(Id.createLinkId("leipzig-repaired-link-1"), brokenRoadEnd1, brokenRoadEnd2, network, brokenRoadLength, 6.2475, 3000, 2);
+		repairedLink1.setAllowedModes(Set.of(TransportMode.bike, TransportMode.car, "longDistanceFreight", TransportMode.ride));
+		repairedLink1.getAttributes().putAttribute("allowed_speed", 8.33);
+		repairedLink1.getAttributes().putAttribute("hbefa_road_type", "URB/Trunk-City/50");
+		repairedLink1.getAttributes().putAttribute("name", "Jahnallee - Lützner Straße");
+		repairedLink1.getAttributes().putAttribute("type", "highway.primary");
+		network.addLink(repairedLink1);
+
+		Link repairedLink2 = NetworkUtils.createLink(Id.createLinkId("leipzig-repaired-link-2"), brokenRoadEnd2, brokenRoadEnd1, network, brokenRoadLength, 6.2475, 3000, 2);
+		repairedLink2.setAllowedModes(Set.of(TransportMode.bike, TransportMode.car, "longDistanceFreight", TransportMode.ride));
+		repairedLink2.getAttributes().putAttribute("allowed_speed", 8.33);
+		repairedLink2.getAttributes().putAttribute("hbefa_road_type", "URB/Trunk-City/50");
+		repairedLink2.getAttributes().putAttribute("name", "Jahnallee - Lützner Straße");
+		repairedLink2.getAttributes().putAttribute("type", "highway.primary");
+		network.addLink(repairedLink2);
+
 		Set<Node> relevantNodes = new HashSet<>();
 		for (Node node : network.getNodes().values()) {
 			Set<Link> linksConnectedToNode = new HashSet<>();
@@ -84,7 +129,11 @@ public class UamInfrastructure {
 		new MultimodalNetworkCleaner(network).run(Set.of(TransportMode.drt));
 	}
 
-	// Prepare Oberlausitz Dresden UAM network
+	/**
+	 * Prepares the Oberlausitz/Dresden uam network with the vertiports and connections defined in this class.
+	 *
+	 * @param serviceArea shape file of the service regions, one feature per region
+	 */
 	public static void prepareDresdenOberlaustizUamNetwork(Network network, String serviceArea) {
 		Set<Pair<String, String>> connections = UamInfrastructure.prepareConnections();
 		Map<String, Set<Coord>> vertiportLocationsPerRegions = UamInfrastructure.prepareVertiportsLocationsPerRegions(network);
@@ -94,43 +143,99 @@ public class UamInfrastructure {
 	private static Map<String, Set<Coord>> prepareVertiportsLocationsPerRegions(Network network) {
 		Map<String, Set<Coord>> vertiportsLocationsPerRegions = new HashMap<>();
 
-		// Dresden: the only region with two vertiports, one on each side of the Elbe
+		// Dresden: 5 vertiports spread over the city, two of them in the centre on each side of the Elbe
 		vertiportsLocationsPerRegions.put(DRESDEN, new HashSet<>());
 		// DD Hbf (Altstadt)
 		vertiportsLocationsPerRegions.get(DRESDEN).add(getNodeCoord(network, "11768490"));
 		// DD Albertplatz (Neustadt)
 		vertiportsLocationsPerRegions.get(DRESDEN).add(getNodeCoord(network, "24969766"));
+		// DD Striesen (east)
+		vertiportsLocationsPerRegions.get(DRESDEN).add(getNodeCoord(network, "255191198"));
+		// DD Gorbitz (west)
+		vertiportsLocationsPerRegions.get(DRESDEN).add(getNodeCoord(network, "21637789"));
+		// DD Klotzsche / airport (north)
+		vertiportsLocationsPerRegions.get(DRESDEN).add(getNodeCoord(network, "8203775056"));
+
+		// Berlin: 4 vertiports spread over the city
+		vertiportsLocationsPerRegions.put(BERLIN, new HashSet<>());
+		// B Hbf (Mitte)
+		vertiportsLocationsPerRegions.get(BERLIN).add(getNodeCoord(network, "26871994"));
+		// B Zoologischer Garten (City West)
+		vertiportsLocationsPerRegions.get(BERLIN).add(getNodeCoord(network, "27537749"));
+		// B Lichtenberg (east)
+		vertiportsLocationsPerRegions.get(BERLIN).add(getNodeCoord(network, "506663980"));
+		// B Suedkreuz (south)
+		vertiportsLocationsPerRegions.get(BERLIN).add(getNodeCoord(network, "3410997346"));
+
+		// Leipzig: 3 vertiports
+		vertiportsLocationsPerRegions.put(LEIPZIG, new HashSet<>());
+		// L city centre, east of Augustusplatz
+		vertiportsLocationsPerRegions.get(LEIPZIG).add(getNodeCoord(network, "254599114"));
+		// L Lindenau / Gruenau (west)
+		vertiportsLocationsPerRegions.get(LEIPZIG).add(getNodeCoord(network, "9656788461"));
+		// L Eutritzsch / Gohlis (north)
+		vertiportsLocationsPerRegions.get(LEIPZIG).add(getNodeCoord(network, "2627696255"));
+
+		// Chemnitz: 2 vertiports
+		vertiportsLocationsPerRegions.put(CHEMNITZ, new HashSet<>());
+		// C city centre
+		vertiportsLocationsPerRegions.get(CHEMNITZ).add(getNodeCoord(network, "3888083281"));
+		// C Rabenstein / Siegmar (west)
+		vertiportsLocationsPerRegions.get(CHEMNITZ).add(getNodeCoord(network, "5461280289"));
+
+		// Halle (Saale): city centre, close to the Markt
+		vertiportsLocationsPerRegions.put(HALLE, new HashSet<>());
+		vertiportsLocationsPerRegions.get(HALLE).add(getNodeCoord(network, "990524426"));
+
+		// Erfurt: city centre
+		vertiportsLocationsPerRegions.put(ERFURT, new HashSet<>());
+		vertiportsLocationsPerRegions.get(ERFURT).add(getNodeCoord(network, "292273459"));
+
+		// Zwickau: city centre, close to the Hauptmarkt
+		vertiportsLocationsPerRegions.put(ZWICKAU, new HashSet<>());
+		vertiportsLocationsPerRegions.get(ZWICKAU).add(getNodeCoord(network, "1745255278"));
+
+		// Goerlitz: city centre, close to Goerlitz Hbf
+		vertiportsLocationsPerRegions.put(GOERLITZ, new HashSet<>());
+		vertiportsLocationsPerRegions.get(GOERLITZ).add(getNodeCoord(network, "25641326"));
+
+		// Bautzen: city centre, west of the Hauptmarkt
+		vertiportsLocationsPerRegions.put(BAUTZEN, new HashSet<>());
+		vertiportsLocationsPerRegions.get(BAUTZEN).add(getNodeCoord(network, "3658804317"));
 
 		// Hoyerswerda: HY Altstadt (city centre)
 		vertiportsLocationsPerRegions.put(HOYERSWERDA, new HashSet<>());
 		vertiportsLocationsPerRegions.get(HOYERSWERDA).add(getNodeCoord(network, "1701429426"));
 
-		// Leipzig: city centre, east of Augustusplatz
-		vertiportsLocationsPerRegions.put(LEIPZIG, new HashSet<>());
-		vertiportsLocationsPerRegions.get(LEIPZIG).add(getNodeCoord(network, "254599114"));
+		// Senftenberg: city centre, close to the Markt
+		vertiportsLocationsPerRegions.put(SENFTENBERG, new HashSet<>());
+		vertiportsLocationsPerRegions.get(SENFTENBERG).add(getNodeCoord(network, "1629464058"));
 
-		// Cottbus: city centre, between Hbf and Altmarkt
-		vertiportsLocationsPerRegions.put(COTTBUS, new HashSet<>());
-		vertiportsLocationsPerRegions.get(COTTBUS).add(getNodeCoord(network, "2339274980"));
-
-		// Chemnitz: city centre
-		vertiportsLocationsPerRegions.put(CHEMNITZ, new HashSet<>());
-		vertiportsLocationsPerRegions.get(CHEMNITZ).add(getNodeCoord(network, "3888083281"));
+		// Luebbenau/Spreewald: city centre
+		vertiportsLocationsPerRegions.put(LUEBBENAU, new HashSet<>());
+		vertiportsLocationsPerRegions.get(LUEBBENAU).add(getNodeCoord(network, "1490708101"));
 
 		return vertiportsLocationsPerRegions;
 	}
 
-	private static Set<Pair<String, String>> prepareConnections() {
+	 static Set<Pair<String, String>> prepareConnections() {
 		Set<Pair<String, String>> connections = new HashSet<>();
 		// Connection between Dresden and other bubbles
-		connections.add(Pair.of(DRESDEN, HOYERSWERDA));
+		connections.add(Pair.of(DRESDEN, BERLIN));
 		connections.add(Pair.of(DRESDEN, LEIPZIG));
+		connections.add(Pair.of(DRESDEN, HALLE));
 		connections.add(Pair.of(DRESDEN, CHEMNITZ));
-		connections.add(Pair.of(DRESDEN, COTTBUS));
+		connections.add(Pair.of(DRESDEN, ERFURT));
+		connections.add(Pair.of(DRESDEN, ZWICKAU));
+		connections.add(Pair.of(DRESDEN, GOERLITZ));
+		connections.add(Pair.of(DRESDEN, BAUTZEN));
+		connections.add(Pair.of(DRESDEN, HOYERSWERDA));
+		connections.add(Pair.of(DRESDEN, SENFTENBERG));
+		connections.add(Pair.of(DRESDEN, LUEBBENAU));
 		// Connection not linked to Dresden
-//		connections.add(Pair.of(COTTBUS, LEIPZIG));
-//		connections.add(Pair.of(COTTBUS, HOYERSWERDA));
 //		connections.add(Pair.of(LEIPZIG, CHEMNITZ));
+//		connections.add(Pair.of(GOERLITZ, BAUTZEN));
+//		connections.add(Pair.of(BAUTZEN, HOYERSWERDA));
 		return connections;
 	}
 

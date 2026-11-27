@@ -33,23 +33,6 @@ public class PtTravelTimeEstimator {
 	private final SwissRailRaptor raptor;
 	private final Scenario scenario;
 
-	/**
-	 * Travel time components of one pt trip. All values are in seconds.
-	 *
-	 * @param accessTime        walk time from the origin to the first pt stop
-	 * @param waitingTime       total time spent waiting at stops (initial wait + waiting during transfers)
-	 * @param inVehicleTime     total time spent inside pt vehicles
-	 * @param transferWalkTime  total walk time between stops when transferring
-	 * @param egressTime        walk time from the last pt stop to the destination
-	 * @param numberOfTransfers number of transfers (i.e. number of pt legs - 1)
-	 */
-	public record PtTravelTime(double accessTime, double waitingTime, double inVehicleTime, double transferWalkTime,
-							   double egressTime, int numberOfTransfers) {
-		public double totalTravelTime() {
-			return accessTime + waitingTime + inVehicleTime + transferWalkTime + egressTime;
-		}
-	}
-
 	public PtTravelTimeEstimator(Scenario scenario) {
 		this.scenario = scenario;
 		Config config = scenario.getConfig();
@@ -86,18 +69,22 @@ public class PtTravelTimeEstimator {
 		return new PtTravelTimeEstimator(ScenarioUtils.loadScenario(config));
 	}
 
+	public static PtTravelTimeEstimator create(String configPath) {
+		return create(configPath, null, null, null);
+	}
+
 	/**
+	 * Returns the underlying scenario.
+	 *
 	 * @return the scenario the router is based on, e.g. to reuse the network and the config for the other estimators
 	 */
 	public Scenario getScenario() {
 		return scenario;
 	}
 
-	public static PtTravelTimeEstimator create(String configPath) {
-		return create(configPath, null, null, null);
-	}
-
 	/**
+	 * Estimates the pt trip between the two activities.
+	 *
 	 * @return the travel time components of the fastest (i.e. least cost) pt trip, or null if no pt connection is found
 	 */
 	@Nullable
@@ -106,6 +93,8 @@ public class PtTravelTimeEstimator {
 	}
 
 	/**
+	 * Estimates the pt trip between the two coordinates.
+	 *
 	 * @return the travel time components of the fastest (i.e. least cost) pt trip, or null if no pt connection is found
 	 */
 	@Nullable
@@ -115,6 +104,8 @@ public class PtTravelTimeEstimator {
 	}
 
 	/**
+	 * Estimates the pt trip between the two facilities.
+	 *
 	 * @return the travel time components of the fastest (i.e. least cost) pt trip, or null if no pt connection is found
 	 */
 	@Nullable
@@ -169,5 +160,25 @@ public class PtTravelTimeEstimator {
 		}
 
 		return new PtTravelTime(accessTime, waitingTime, inVehicleTime, transferWalkTime, walkTime, numberOfPtLegs - 1);
+	}
+
+	/**
+	 * Travel time components of one pt trip. All values are in seconds.
+	 *
+	 * @param accessTime        walk time from the origin to the first pt stop
+	 * @param waitingTime       total time spent waiting at stops (initial wait + waiting during transfers)
+	 * @param inVehicleTime     total time spent inside pt vehicles
+	 * @param transferWalkTime  total walk time between stops when transferring
+	 * @param egressTime        walk time from the last pt stop to the destination
+	 * @param numberOfTransfers number of transfers (i.e. number of pt legs - 1)
+	 */
+	public record PtTravelTime(double accessTime, double waitingTime, double inVehicleTime, double transferWalkTime,
+							   double egressTime, int numberOfTransfers) {
+		/**
+		 * Total travel time of the trip, i.e. the sum of all walk, waiting and in-vehicle times.
+		 */
+		public double totalTravelTime() {
+			return accessTime + waitingTime + inVehicleTime + transferWalkTime + egressTime;
+		}
 	}
 }
